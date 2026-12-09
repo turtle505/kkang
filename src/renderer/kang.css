@@ -1,0 +1,71 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 32 x 20 pixels shown four times as large; he stands in the middle of it */
+#kang {
+  position: absolute;
+  left: calc(50% - 64px);
+  bottom: 6px;
+  width: 128px;
+  height: 80px;
+  image-rendering: pixelated;
+  pointer-events: none;
+  /* a thin light edge, so the black shirt does not vanish over a dark window */
+  filter: drop-shadow(1px 0 0 rgba(255, 255, 255, 0.6)) drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.6))
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.6)) drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.6));
+}
+
+/* the only part of the window that takes the pointer: Kang himself */
+#hit {
+  position: absolute;
+  left: calc(50% - 24px);
+  bottom: 6px;
+  width: 48px;
+  height: 80px;
+  cursor: grab;
+}
+#hit:active {
+  cursor: grabbing;
+}
+
+#bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 98px;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 300px;
+  padding: 8px 11px;
+  border: 3px solid #1b1b1b;
+  background: #fffdf5;
+  color: #1b1b1b;
+  font: 600 14px/1.4 -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+#bubble[hidden] {
+  display: none;
+}
+/* the tail, pointing down at his head */
+#bubble::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 6px);
+  bottom: -11px;
+  width: 10px;
+  height: 10px;
+  background: #fffdf5;
+  border-right: 3px solid #1b1b1b;
+  border-bottom: 3px solid #1b1b1b;
+  transform: rotate(45deg) translate(-3px, -3px);
+}

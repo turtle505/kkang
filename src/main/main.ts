@@ -1,0 +1,385 @@
+// The app: Kang's floating window, the menu-bar icon, and the loop that gathers what is going on (idle time,
+// commits, to-dos, the focus timer) and asks core/nag.ts whether he has something to say about it.
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, powerMonitor, screen, Tray, type MenuItemConstructorOptions } from 'electron';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { PanelOp, PanelView } from '../api.ts';
+import { FOCUS_MIN, focusOver, minutesDone, minutesLeft, startFocus, type Focus } from '../core/focus.ts';
+import type { Commit } from '../core/git.ts';
+import { setLang, tr, type Lang } from '../core/i18n.ts';
+import { linesFor, type Kind, type LineCtx, type Spice } from '../core/lines.ts';
+import { decide, freshState, noted, tuningFor, type NagState, type Remark } from '../core/nag.ts';
+import { dayNumber, dayPhaseOf, pickNew } from '../core/rules.ts';
+import { addTodo, openTodos, removeTodo, rollOver, toggleTodo } from '../core/todos.ts';
+import { trayPng } from './icon.ts';
+import { latestCommit, repoRoot } from './signals.ts';
+import { load, save, type Saved } from './store.ts';
+
+// For trying things out (see the README): minutes pass in seconds, a data folder of its own, a fixed idle time,
+// and a picture of Kang's window written to a file before quitting.
+const FAST = process.env.KKANG_FAST === '1';
+const FIXED_IDLE = process.env.KKANG_IDLE ? Number(process.env.KKANG_IDLE) : null;
+const SHOT = process.env.KKANG_SHOT;
+if (process.env.KKANG_DATA) app.setPath('userData', path.resolve(process.env.KKANG_DATA));
+
+const W = 320;
+const H = 250;
+const UNIT = FAST ? 1000 : 60_000;
+const QUIET_MIN = 60;
+
+let file = '';
+let saved: Saved;
+let nag: NagState;
+let kang: BrowserWindow | null = null;
+let panel: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let focus: Focus | null = null;
+let lastLine = '';
+/** the newest commit across the watched repositories, as of the last look */
+let newest: Commit | null = null;
+let gitRead = false;
+let pendingCommit: string | null = null;
+let dragFrom: { x: number; y: number } | null = null;
+let clicks: number[] = [];
+
+const spice = (): Spice => saved.spice ?? 'spicy';
+const persist = () => save(file, saved);
+const idleMs = (): number => (FIXED_IDLE ?? powerMonitor.getSystemIdleTime()) * 1000;
+const isQuiet = (now = Date.now()): boolean => now < saved.quietUntil;
+const night = (): boolean => dayPhaseOf(new Date().getHours()) !== 'day';
+
+// ---- talking ----
+function speak(r: Remark) {
+  const line = pickNew(linesFor(r.kind, r.ctx, spice()), lastLine);
+  if (!line) return;
+  lastLine = line;
+  if (FAST) console.log(`[kkang] ${r.kind}: ${line}`);
+  kang?.webContents.send('kang:say', line);
+}
+
+/** an answer to something the user just did: said at once, whatever the pace of the nagging */
+function react(kind: Kind, ctx: LineCtx = {}) {
+  nag = noted(nag, kind, Date.now(), false, UNIT);
+  speak({ kind, ctx });
+}
+
+// ---- git ----
+/** `announce`: a commit newer than the last one seen is news (false right after a repository is added) */
+async function pollGit(announce: boolean) {
+  const found = (await Promise.all(saved.repos.map(latestCommit))).filter((c): c is Commit => !!c);
+  const top = found.reduce<Commit | null>((a, c) => (!a || c.at > a.at ? c : a), null);
+  if (announce && gitRead && top && (!newest || top.at > newest.at)) pendingCommit = top.subject;
+  newest = top;
+  gitRead = true;
+}
+
+// ---- the loop ----
+function tick() {
+  const now = Date.now();
+  const kept = rollOver(saved.todos, dayNumber(new Date(now)));
+  if (kept.length !== saved.todos.length) {
+    saved.todos = kept;
+    persist();
+    pushPanel();
+  }
+  if (focus && focusOver(focus, now)) {
+    focus = null;
+    react('focusDone');
+  }
+  const r = decide(
+    {
+      now,
+      hour: new Date(now).getHours(),
+      idleMs: idleMs(),
+      lastCommitAt: newest?.at ?? null,
+      newCommit: pendingCommit,
+      openTodos: openTodos(saved.todos),
+      focusing: !!focus,
+      quiet: isQuiet(now),
+    },
+    nag,
+    tuningFor(spice(), FAST),
+  );
+  pendingCommit = null;
+  nag = r.state;
+  if (r.say) speak(r.say);
+  refreshMenu(); // the minutes in its labels go stale
+}
+
+// ---- Kang's window ----
+function startPos(): { x: number; y: number } {
+  const p = saved.pos;
+  // a saved spot counts only while some screen still shows it (a monitor may have been unplugged)
+  if (p && screen.getAllDisplays().some((d) => p.x + W > d.workArea.x && p.x < d.workArea.x + d.workArea.width && p.y + H > d.workArea.y && p.y < d.workArea.y + d.workArea.height))
+    return p;
+  const wa = screen.getPrimaryDisplay().workArea;
+  return { x: wa.x + wa.width - W - 24, y: wa.y + wa.height - H - 8 };
+}
+
+function openKang() {
+  kang = new BrowserWindow({
+    ...startPos(),
+    width: W,
+    height: H,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    hasShadow: false,
+    skipTaskbar: true,
+    focusable: false, // a click on him must not take the keyboard away from the editor
+    alwaysOnTop: true,
+    show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false },
+  });
+  kang.setAlwaysOnTop(true, 'floating');
+  kang.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  // everything but Kang himself lets the pointer through; the page reports when it is over him
+  kang.setIgnoreMouseEvents(true, { forward: true });
+  void kang.loadFile(path.join(__dirname, 'kang.html'));
+  kang.once('ready-to-show', () => kang?.showInactive());
+  kang.webContents.once('did-finish-load', () => {
+    setTimeout(() => react('hello'), 800);
+    if (SHOT) setTimeout(() => void shoot(SHOT), Number(process.env.KKANG_SHOT_AFTER ?? 3000));
+  });
+}
+
+async function shoot(to: string) {
+  if (!kang) return;
+  writeFileSync(to, (await kang.webContents.capturePage()).toPNG());
+  app.quit();
+}
+
+// ---- the to-do window ----
+const panelView = (): PanelView => ({ lang: saved.lang, todos: saved.todos });
+const pushPanel = () => panel?.webContents.send('panel:view', panelView());
+
+function openPanel() {
+  if (panel) return panel.focus();
+  panel = new BrowserWindow({
+    width: 340,
+    height: 440,
+    minWidth: 280,
+    minHeight: 240,
+    title: tr({ ko: '오늘 할 일', en: "Today's to-dos" }),
+    fullscreenable: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
+  });
+  panel.setMenuBarVisibility(false);
+  void panel.loadFile(path.join(__dirname, 'panel.html'));
+  panel.on('closed', () => (panel = null));
+}
+
+function applyOp(op: PanelOp) {
+  if (!op || typeof op !== 'object') return;
+  if (op.t === 'add' && typeof op.text === 'string') {
+    const next = addTodo(saved.todos, op.text, saved.nextId);
+    if (next === saved.todos) return;
+    saved.todos = next;
+    saved.nextId++;
+  } else if (op.t === 'toggle' && typeof op.id === 'number') {
+    const was = saved.todos.find((t) => t.id === op.id);
+    if (!was) return;
+    saved.todos = toggleTodo(saved.todos, op.id, dayNumber());
+    if (!was.done) react(openTodos(saved.todos).length ? 'todoDone' : 'allDone', { item: was.text });
+  } else if (op.t === 'remove' && typeof op.id === 'number') {
+    saved.todos = removeTodo(saved.todos, op.id);
+  } else return;
+  persist();
+  pushPanel();
+  refreshMenu();
+}
+
+// ---- the menu-bar icon ----
+function setSpice(s: Spice) {
+  saved.spice = s;
+  persist();
+  refreshMenu();
+}
+
+function setLanguage(l: Lang) {
+  saved.lang = l;
+  setLang(l);
+  persist();
+  panel?.setTitle(tr({ ko: '오늘 할 일', en: "Today's to-dos" }));
+  pushPanel();
+  refreshMenu();
+}
+
+function toggleFocus() {
+  const now = Date.now();
+  if (focus) {
+    const done = minutesDone(focus, now, UNIT);
+    focus = null;
+    react('focusQuit', { min: done });
+  } else {
+    focus = startFocus(now, UNIT);
+    react('focusStart', { min: FOCUS_MIN });
+  }
+  refreshMenu();
+}
+
+function toggleQuiet() {
+  if (isQuiet()) saved.quietUntil = 0;
+  else {
+    react('shush'); // his last word before the hour starts
+    saved.quietUntil = Date.now() + QUIET_MIN * UNIT;
+  }
+  persist();
+  refreshMenu();
+}
+
+async function addRepo() {
+  const picked = await dialog.showOpenDialog({ properties: ['openDirectory'], title: tr({ ko: '지켜볼 저장소 폴더', en: 'Repository folder to watch' }) });
+  const dir = picked.filePaths[0];
+  if (picked.canceled || !dir) return;
+  const root = await repoRoot(dir);
+  if (!root) {
+    await dialog.showMessageBox({ type: 'warning', message: tr({ ko: 'git 저장소가 아닙니다', en: 'Not a git repository' }), detail: dir });
+    return;
+  }
+  if (saved.repos.includes(root)) return;
+  saved.repos = [...saved.repos, root];
+  persist();
+  await pollGit(false);
+  react('watch');
+  refreshMenu();
+}
+
+function removeRepo(repo: string) {
+  saved.repos = saved.repos.filter((r) => r !== repo);
+  persist();
+  void pollGit(false);
+  refreshMenu();
+}
+
+function menu(): Menu {
+  const now = Date.now();
+  const open = openTodos(saved.todos).length;
+  const left = focus ? minutesLeft(focus, now, UNIT) : 0;
+  const radio = (label: string, checked: boolean, click: () => void): MenuItemConstructorOptions => ({ label, type: 'radio', checked, click });
+  return Menu.buildFromTemplate([
+    {
+      label: open ? tr({ ko: `할 일 (${open}개 남음)…`, en: `To-dos (${open} left)…` }) : tr({ ko: '할 일…', en: 'To-dos…' }),
+      click: openPanel,
+    },
+    {
+      label: focus
+        ? tr({ ko: `집중 중단 (${left}분 남음)`, en: `Stop focus (${left} min left)` })
+        : tr({ ko: `집중 ${FOCUS_MIN}분 시작`, en: `Start a ${FOCUS_MIN}-minute focus` }),
+      click: toggleFocus,
+    },
+    { type: 'separator' },
+    {
+      label: tr({ ko: '지켜볼 저장소', en: 'Watched repositories' }),
+      submenu: [
+        ...saved.repos.map(
+          (r): MenuItemConstructorOptions => ({
+            label: path.basename(r),
+            toolTip: r,
+            submenu: [{ label: tr({ ko: '그만 보기', en: 'Stop watching' }), click: () => removeRepo(r) }],
+          }),
+        ),
+        ...(saved.repos.length ? [{ type: 'separator' } as MenuItemConstructorOptions] : []),
+        { label: tr({ ko: '추가…', en: 'Add…' }), click: () => void addRepo() },
+      ],
+    },
+    {
+      label: tr({ ko: '수위', en: 'Heat' }),
+      submenu: [
+        radio(tr({ ko: '순한맛 (욕 없이)', en: 'Mild (no swearing)' }), spice() === 'mild', () => setSpice('mild')),
+        radio(tr({ ko: '매운맛', en: 'Spicy' }), spice() === 'spicy', () => setSpice('spicy')),
+      ],
+    },
+    {
+      label: tr({ ko: '언어', en: 'Language' }),
+      submenu: [radio('한국어', saved.lang === 'ko', () => setLanguage('ko')), radio('English', saved.lang === 'en', () => setLanguage('en'))],
+    },
+    {
+      label: isQuiet(now) ? tr({ ko: '다시 떠들기', en: 'Talk again' }) : tr({ ko: '1시간 조용히', en: 'Quiet for an hour' }),
+      click: toggleQuiet,
+    },
+    { type: 'separator' },
+    { label: tr({ ko: '종료', en: 'Quit' }), click: () => app.quit() },
+  ]);
+}
+
+const refreshMenu = () => tray?.setContextMenu(menu());
+
+// ---- messages from the pages ----
+function wire() {
+  ipcMain.on('kang:hover', (_e, over) => kang?.setIgnoreMouseEvents(over !== true, { forward: true }));
+  ipcMain.on('kang:drag-start', () => {
+    const [x, y] = kang?.getPosition() ?? [0, 0];
+    dragFrom = { x, y };
+  });
+  ipcMain.on('kang:drag', (_e, dx, dy) => {
+    if (!kang || !dragFrom || typeof dx !== 'number' || typeof dy !== 'number') return;
+    kang.setPosition(Math.round(dragFrom.x + dx), Math.round(dragFrom.y + dy));
+  });
+  ipcMain.on('kang:drag-end', () => {
+    if (!kang || !dragFrom) return;
+    dragFrom = null;
+    const [x, y] = kang.getPosition();
+    saved.pos = { x, y };
+    persist();
+  });
+  ipcMain.on('kang:click', () => {
+    // one click gets a greeting; five quick ones get on his nerves
+    const now = Date.now();
+    clicks = [...clicks.filter((c) => now - c < 2500), now];
+    if (clicks.length >= 5) {
+      clicks = [];
+      react('poke');
+    } else if (clicks.length === 1) react('greet', { night: night() });
+  });
+  ipcMain.handle('panel:get', () => panelView());
+  ipcMain.on('panel:op', (_e, op: PanelOp) => applyOp(op));
+}
+
+/** first run: say what this is and let the user pick how rough it gets; false = they backed out */
+async function firstRun(): Promise<boolean> {
+  app.focus({ steal: true });
+  const r = await dialog.showMessageBox({
+    type: 'info',
+    message: tr({ ko: '깡은 일하라고 구박하는 프로그램입니다', en: 'Kang is here to nag you into working' }),
+    detail: tr({
+      ko: '화면에 떠서 커밋, 자리 비움, 할 일, 집중 타이머를 보고 반말로 비꼽니다. 매운맛은 욕을 합니다. 본인이 켜서 본인이 듣는 풍자 도구이고, 수위는 메뉴바에서 언제든 바꿀 수 있습니다.',
+      en: 'He floats on your screen, watches your commits, absences, to-dos and focus timer, and mocks you for them. Spicy swears at you. This is satire you switch on for yourself, and you can change the level from the menu bar at any time.',
+    }),
+    buttons: [tr({ ko: '매운맛', en: 'Spicy' }), tr({ ko: '순한맛 (욕 없이)', en: 'Mild (no swearing)' }), tr({ ko: '종료', en: 'Quit' })],
+    defaultId: 0,
+    cancelId: 2,
+  });
+  if (r.response === 2) return false;
+  saved.spice = r.response === 0 ? 'spicy' : 'mild';
+  persist();
+  return true;
+}
+
+async function start() {
+  file = path.join(app.getPath('userData'), 'kkang.json');
+  saved = load(file, app.getLocale().startsWith('ko') ? 'ko' : 'en');
+  setLang(saved.lang);
+  app.dock?.hide(); // a menu-bar app: no Dock icon
+  if (saved.spice == null && !(await firstRun())) return app.quit();
+
+  nag = freshState(Date.now());
+  wire();
+  openKang();
+  tray = new Tray(nativeImage.createFromBuffer(trayPng(), { scaleFactor: 2 }));
+  tray.setToolTip('kkang');
+  refreshMenu();
+
+  await pollGit(false);
+  setInterval(() => void pollGit(true), FAST ? 2000 : 60_000);
+  setInterval(tick, FAST ? 1000 : 10_000);
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('window-all-closed', () => {}); // closing the to-do window is not quitting: he lives in the menu bar
+  void app.whenReady().then(start);
+}
