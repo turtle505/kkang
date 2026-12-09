@@ -16,15 +16,10 @@ body {
 /* 32 x 20 pixels, each shown --s wide; he stands in the middle of it */
 #kang {
   position: absolute;
-  left: calc(50% - 16px * var(--s));
-  bottom: 6px;
-  width: calc(32px * var(--s));
-  height: calc(20px * var(--s));
+  left: calc(50% - 16px * var(--s) - 1px);
+  bottom: 5px;
   image-rendering: pixelated;
   pointer-events: none;
-  /* a thin light edge, so the black shirt does not vanish over a dark window */
-  filter: drop-shadow(1px 0 0 rgba(255, 255, 255, 0.6)) drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.6))
-    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.6)) drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.6));
 }
 
 /* the only part of the window that takes the pointer: Kang himself */

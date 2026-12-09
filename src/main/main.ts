@@ -108,7 +108,7 @@ function tick() {
   pendingCommit = null;
   nag = r.state;
   if (r.say) speak(r.say);
-  refreshMenu(); // the minutes in its labels go stale
+  refreshMenu();
 }
 
 // ---- Kang's window ----
@@ -276,10 +276,7 @@ function removeRepo(repo: string) {
   refreshMenu();
 }
 
-function menu(): Menu {
-  const now = Date.now();
-  const open = openTodos(saved.todos).length;
-  const left = focus ? minutesLeft(focus, now, UNIT) : 0;
+function menu(open: number, left: number | null, quiet: boolean): Menu {
   const radio = (label: string, checked: boolean, click: () => void): MenuItemConstructorOptions => ({ label, type: 'radio', checked, click });
   return Menu.buildFromTemplate([
     {
@@ -287,7 +284,7 @@ function menu(): Menu {
       click: openPanel,
     },
     {
-      label: focus
+      label: left !== null
         ? tr({ ko: `집중 중단 (${left}분 남음)`, en: `Stop focus (${left} min left)` })
         : tr({ ko: `집중 ${FOCUS_MIN}분 시작`, en: `Start a ${FOCUS_MIN}-minute focus` }),
       click: toggleFocus,
@@ -327,7 +324,7 @@ function menu(): Menu {
       submenu: [radio('한국어', saved.lang === 'ko', () => setLanguage('ko')), radio('English', saved.lang === 'en', () => setLanguage('en'))],
     },
     {
-      label: isQuiet(now) ? tr({ ko: '다시 떠들기', en: 'Talk again' }) : tr({ ko: '1시간 조용히', en: 'Quiet for an hour' }),
+      label: quiet ? tr({ ko: '다시 떠들기', en: 'Talk again' }) : tr({ ko: '1시간 조용히', en: 'Quiet for an hour' }),
       click: toggleQuiet,
     },
     { type: 'separator' },
@@ -335,7 +332,19 @@ function menu(): Menu {
   ]);
 }
 
-const refreshMenu = () => tray?.setContextMenu(menu());
+let lastMenuState: string | undefined;
+
+function refreshMenu() {
+  if (!tray) return;
+  const now = Date.now();
+  const open = openTodos(saved.todos).length;
+  const left = focus ? minutesLeft(focus, now, UNIT) : null;
+  const quiet = isQuiet(now);
+  const state = JSON.stringify([open, left, quiet, saved.repos, saved.lang, saved.size, spice()]);
+  if (state === lastMenuState) return;
+  tray.setContextMenu(menu(open, left, quiet));
+  lastMenuState = state;
+}
 
 // ---- messages from the pages ----
 function wire() {

@@ -14,10 +14,14 @@ const canvas = document.getElementById('kang') as HTMLCanvasElement;
 const hit = document.getElementById('hit') as HTMLElement;
 const bubble = document.getElementById('bubble') as HTMLElement;
 const g = canvas.getContext('2d')!;
+const frameWidth = canvas.width;
+const frameHeight = canvas.height;
+let scale = 0;
+const frames = new Map<string, HTMLCanvasElement>();
 
 /** where his feet are on the canvas, which is wider than he is so the spit has somewhere to land */
-const FEET_Y = canvas.height - 1;
-const LEFT = Math.round((canvas.width - SPRITE_W) / 2);
+const FEET_Y = frameHeight - 1;
+const LEFT = Math.round((frameWidth - SPRITE_W) / 2);
 
 // Express animation deadlines in 60 Hz ticks, independent of the display refresh rate.
 const tickMs = 1000 / 60;
@@ -33,9 +37,7 @@ interface Speech {
 
 let speech: Speech | null = null;
 let timer: number | undefined;
-let lastSprite: HTMLCanvasElement | undefined;
-let lastSpitX = -1;
-let lastSpitY = -1;
+let lastFrame = '';
 
 function say(text: string) {
   const chars = Array.from(text.trim());
@@ -68,6 +70,7 @@ function updateFigure(t: number): number {
   let next = t - blinkPhase + (blink ? 6 : 200);
   const cycle = t % 1800;
   const leg = t % 360;
+  const shakingLeg = leg < 60; // one second of movement every six seconds
   let pose: Pose = 'stand';
   let spitX = -1;
   let spitY = -1;
@@ -87,25 +90,47 @@ function updateFigure(t: number): number {
       next = Math.min(next, t + 1560 - cycle);
     }
   } else {
-    if (leg < 120 && Math.floor(leg / 4) % 2) pose = 'shake';
-    next = Math.min(next, t + (leg < 120 ? 4 - leg % 4 : 360 - leg));
+    if (shakingLeg && Math.floor(leg / 4) % 2) pose = 'shake';
+    next = Math.min(next, t + (shakingLeg ? 4 - leg % 4 : 360 - leg));
     if (!speech && cycle < 1200) next = Math.min(next, t + 1200 - cycle);
   }
 
-  const sprite = kangSprite(pose, blink);
-  if (sprite === lastSprite && spitX === lastSpitX && spitY === lastSpitY) return next;
-  lastSprite = sprite;
-  lastSpitX = spitX;
-  lastSpitY = spitY;
-  g.clearRect(0, 0, canvas.width, canvas.height);
-  g.fillStyle = 'rgba(0,0,0,0.22)';
-  g.fillRect(LEFT + 1, FEET_Y - 1, SPRITE_W - 2, 2);
-  g.drawImage(sprite, LEFT, FEET_Y - sprite.height);
-  if (spitX >= 0) {
-    g.fillStyle = '#f4f4f4';
-    g.fillRect(spitX, spitY, 1, 1);
+  const key = `${pose}:${blink}:${spitX}:${spitY}`;
+  if (key !== lastFrame) {
+    let frame = frames.get(key);
+    if (!frame) {
+      frame = paintFrame(pose, blink, spitX, spitY);
+      frames.set(key, frame);
+    }
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(frame, 0, 0);
+    lastFrame = key;
   }
   return next;
+}
+
+// Each distinct pose and spit position gets its one-screen-pixel outline once per size.
+function paintFrame(pose: Pose, blink: boolean, spitX: number, spitY: number) {
+  const raw = document.createElement('canvas');
+  raw.width = frameWidth;
+  raw.height = frameHeight;
+  const ctx = raw.getContext('2d')!;
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(LEFT + 1, FEET_Y - 1, SPRITE_W - 2, 2);
+  const sprite = kangSprite(pose, blink);
+  ctx.drawImage(sprite, LEFT, FEET_Y - sprite.height);
+  if (spitX >= 0) {
+    ctx.fillStyle = '#f4f4f4';
+    ctx.fillRect(spitX, spitY, 1, 1);
+  }
+  const frame = document.createElement('canvas');
+  frame.width = canvas.width;
+  frame.height = canvas.height;
+  const outlined = frame.getContext('2d')!;
+  outlined.imageSmoothingEnabled = false;
+  outlined.filter = 'drop-shadow(1px 0 0 #fff9) drop-shadow(-1px 0 0 #fff9) drop-shadow(0 1px 0 #fff9) drop-shadow(0 -1px 0 #fff9)';
+  outlined.drawImage(raw, 1, 1, frameWidth * scale, frameHeight * scale);
+  return frame;
 }
 
 function refresh() {
@@ -149,13 +174,18 @@ const release = (e: PointerEvent) => {
 hit.addEventListener('pointerup', release);
 hit.addEventListener('pointercancel', release);
 
-// The canvas keeps its 32 x 20 pixels; the stylesheet shows each one `--s` screen pixels wide.
-const setScale = (scale: number) => {
-  if (scale >= 1 && scale <= 8) document.documentElement.style.setProperty('--s', String(scale));
-};
-setScale(Number(new URLSearchParams(location.search).get('scale')));
+function setScale(value: number) {
+  if (!Number.isInteger(value) || value < 1 || value > 8 || value === scale) return;
+  scale = value;
+  document.documentElement.style.setProperty('--s', String(scale));
+  canvas.width = frameWidth * scale + 2;
+  canvas.height = frameHeight * scale + 2;
+  frames.clear();
+  lastFrame = '';
+  refresh();
+}
+setScale(Number(new URLSearchParams(location.search).get('scale')) || 3);
 
 api.onScale(setScale);
 api.onSay(say);
 document.addEventListener('visibilitychange', refresh);
-refresh();
