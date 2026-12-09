@@ -83,6 +83,14 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: '왔냐, 새끼야. 오늘은 또 뭘 말아먹을 거냐.', en: "You're here, dumbass. What are you ruining today?", hot: true },
         { ko: '씨발, 오늘도 니 일하는 꼴을 봐야 되냐.', en: 'Fuck, I have to watch you work again today?', hot: true },
         { ko: '오늘은 몇 시간 만에 딴짓할지 보자, 새끼야.', en: "Let's see how long before you slack off today, dumbass.", hot: true },
+        { ko: '좋은 아침이다. 정신은 아직 출근 전인가 보네.', en: 'Good morning. Your brain has not clocked in yet.' },
+        { ko: '오늘 할 일은 오늘의 너한테 맡겨라. 어제의 너는 망했으니까.', en: "Leave today's work to today's you. Yesterday's you blew it." },
+        { ko: '출근은 했네. 이제 영혼도 로그인시켜라.', en: 'You showed up. Now log your soul in too.' },
+        { ko: `켰냐, 새끼야. 오늘도 준비만 하다 끝낼 거냐.`, en: `Started me, dumbass? Another day of just getting ready?`, hot: true },
+        { ko: `씨발, 의욕은 로딩 화면에서 두고 왔냐.`, en: `Fuck, did you leave your motivation on the loading screen?`, hot: true },
+        { ko: `오늘은 바쁜 척 말고 바쁘게 좀 해라, 새끼야.`, en: `Try being busy instead of acting busy today, dumbass.`, hot: true },
+        { ko: `씨발, 출근 도장으로 작업물 대신할 생각은 접어라.`, en: `Fuck, clocking in does not count as a deliverable.`, hot: true },
+        { ko: `왔냐. 새끼야, 오늘의 계획에 실행도 좀 넣어라.`, en: `You are here. Put some execution in that plan, dumbass.`, hot: true },
       ];
     case 'greet':
       return c.night
@@ -97,6 +105,7 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
             { ko: '야근한다고 일 잘하는 줄 아네, 씨발.', en: 'Thinks working late makes them good at it. Fuck.', hot: true },
             { ko: '낮에 처놀다가 이제 와서 바쁜 척하냐?', en: 'Screwed around all damn day and now you act busy?', hot: true },
             { ko: '밤에 한다고 낮에 못 한 게 되냐, 새끼야.', en: "Think the night fixes what you didn't do all day, dumbass?", hot: true },
+            { ko: '이제 와서 집중력이 생겼냐. 야간 할증 붙는다.', en: 'Focus finally showed up? There is an overnight fee.' },
           ]
         : [
             { ko: '하… 또 왔네.', en: 'Ugh. You again.' },
@@ -117,6 +126,8 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
             { ko: '오늘은 또 뭘 말아먹었냐, 씨발.', en: 'So what did you fuck up today?', hot: true },
             { ko: '누를 힘은 남아도네, 씨발.', en: 'Plenty of fucking energy for poking me, I see.', hot: true },
             { ko: '일은 안 하고 나랑 놀자고? 꺼져.', en: 'Skip work and hang out with me? Piss off.', hot: true },
+            { ko: '화면 보호기처럼 나만 쳐다보네. 커서는 움직여라.', en: 'You stare at me like a screensaver. Move the cursor.' },
+            { ko: '또 왔냐. 이번엔 용건이 있길 바란다.', en: 'You again. I hope you brought a reason this time.' },
           ];
     case 'poke':
       return [
@@ -129,6 +140,13 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: '그만 눌러, 씨발.', en: 'Stop fucking poking me.', hot: true },
         { ko: '할 일 없냐, 새끼야. 꺼져.', en: 'Nothing to do, dumbass? Piss off.', hot: true },
         { ko: '작작 눌러라, 존나 귀찮게.', en: 'Quit poking. So fucking annoying.', hot: true },
+        { ko: '이 정도면 클릭 테스트는 통과했다. 이제 작업 테스트 해라.', en: 'You passed the click test. Now try the actual work test.' },
+        { ko: '나한테 입력 넣지 말고 작업물에 입력 넣어라.', en: 'Send input to your work, not to me.' },
+        { ko: `씨발, 나 누른 횟수로 진도 나갔으면 벌써 출시했다.`, en: `If pokes counted as progress, you would have fucking shipped.`, hot: true },
+        { ko: `내 픽셀 닳겠다, 새끼야. 키보드도 좀 닳게 해라.`, en: `You are wearing out my pixels, dumbass. Try the keyboard.`, hot: true },
+        { ko: `그 클릭에 월급 나오냐, 씨발. 작업창으로 가.`, en: `Does that click fucking pay? Get back to your work.`, hot: true },
+        { ko: `새끼야, 나한테는 자동 완성 기능 없다. 네가 해.`, en: `I do not autocomplete your work, dumbass. Do it yourself.`, hot: true },
+        { ko: `씨발, 클릭 연타로 마감이 밀리면 나도 같이 눌러 주겠다.`, en: `If clicking delayed deadlines, I would fucking help you click.`, hot: true },
       ];
     case 'nocommit':
       return [
@@ -147,6 +165,8 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: `${d.ko}째 손 놓고 있네. 일하는 척도 존나 성의 없다.`, en: `${d.en} doing nothing. You can't even fucking fake working.`, hot: true },
         { ko: `${d.ko}이면 커밋 열 개는 했겠다, 씨발.`, en: `In ${d.en} you could have made ten commits. Fuck.`, hot: true },
         { ko: `야, ${d.ko}째다. 키보드가 고장났냐, 새끼야.`, en: `Hey, it's been ${d.en}. Is your keyboard broken, dumbass?`, hot: true },
+        { ko: `${d.ko}째 커밋이 없다. 초안이라도 저장소에 흔적을 남겨라.`, en: `No commit for ${d.en}. Leave some evidence in the repo, even a rough draft.` },
+        { ko: `커밋이 ${d.ko}째 비었다. 생각은 했고, 이제 파일에도 써라.`, en: `No commit for ${d.en}. You had the thought; now put it in a file.` },
         // three hours and more
         ...((c.min ?? 0) >= 180
           ? [
@@ -155,6 +175,11 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
               { ko: `${d.ko}째 커밋이 없어. 씨발, 오늘 일한 거 맞냐.`, en: `${d.en} without a commit. Fuck, did you even work today?`, hot: true as const },
             ]
           : []),
+        { ko: `${d.ko}째 커밋이 없네. 씨발, 저장소랑 밀당하냐.`, en: `No commit for ${d.en}. Playing fucking hard to get with your repo?`, hot: true },
+        { ko: `${d.ko} 동안 생각만 했냐. 씨발, 파일에도 좀 써라.`, en: `${d.en} of thinking? Put some of it in a fucking file.`, hot: true },
+        { ko: `${d.ko}째 기록이 없다. 일했다는 증거 내놔, 새끼야.`, en: `No record for ${d.en}. Show evidence you worked, dumbass.`, hot: true },
+        { ko: `${d.ko}째다. 씨발, 완벽주의라고 부르면 미룬 게 없어지냐.`, en: `${d.en}. Calling it perfectionism does not erase the fucking delay.`, hot: true },
+        { ko: `${d.ko}째 커밋이 없다. 씨발, git도 널 까먹겠다.`, en: `No commit for ${d.en}. Fuck, even git is forgetting you.`, hot: true },
       ];
     case 'commit':
       return [
@@ -169,6 +194,8 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: '드디어 하나 했냐. 존나 오래 걸리네.', en: 'Finally one commit. Took you fucking long enough.', hot: true },
         { ko: '커밋 하나에 생색내지 마라, 새끼야.', en: "Don't act proud over one commit, dumbass.", hot: true },
         { ko: '했네. 맨날 이렇게 하면 내가 욕할 일이 없잖아, 씨발.', en: "You did it. Do this every day and I wouldn't have to fucking yell.", hot: true },
+        { ko: '기록이 하나 늘었다. 이제 그 기록에 설명도 붙여라.', en: 'The history has one more entry. Give it a useful explanation too.' },
+        { ko: '오, 변화가 생겼네. 이걸로 다음 변화까지 이어 가라.', en: 'A change appeared. Carry it forward into the next one.' },
       ];
     case 'lazycommit':
       return [
@@ -181,6 +208,11 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: `"${s}"? 메시지 쓰는 게 그렇게 귀찮냐, 씨발.`, en: `"${s}"? Is writing a message that much fucking effort?`, hot: true },
         { ko: `커밋 메시지 꼬라지 봐라. "${s}".`, en: `Look at this shit commit message. "${s}".`, hot: true },
         { ko: `"${s}"? 새끼야, 한 문장이 그렇게 어렵냐.`, en: `"${s}"? One sentence too hard for you, dumbass?`, hot: true },
+        { ko: `"${s}"? 씨발, 커밋 메시지도 묵비권 행사하냐.`, en: `"${s}"? Is your fucking commit message pleading the fifth?`, hot: true },
+        { ko: `"${s}". 미래의 너한테 설명 떠넘겼네, 새끼야.`, en: `"${s}". Dumping the explanation on future you, dumbass.`, hot: true },
+        { ko: `"${s}"? 씨발, 변경 사항이랑 숨바꼭질하냐.`, en: `"${s}"? Playing fucking hide-and-seek with the changes?`, hot: true },
+        { ko: `"${s}". 새끼야, 비밀번호보다 해독이 어렵겠다.`, en: `"${s}". Harder to crack than a password, dumbass.`, hot: true },
+        { ko: `"${s}"? 씨발, diff가 네 대신 말하게 하지 마라.`, en: `"${s}"? Do not make the diff do your fucking talking.`, hot: true },
       ];
     case 'back':
       return [
@@ -198,6 +230,13 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: `${d.ko} 만에 오냐, 씨발. 퇴근한 줄 알았다.`, en: `Back after ${d.en}? Fuck, I thought you'd gone home.`, hot: true },
         { ko: `${d.ko} 동안 놀다 왔으면 이제 존나 열심히 해라.`, en: `You've had ${d.en} off. Now work your fucking ass off.`, hot: true },
         { ko: `어디 갔다 이제 오냐, 새끼야. ${d.ko}이다.`, en: `Where have you been, dumbass? That was ${d.en}.`, hot: true },
+        { ko: `돌아왔네. 자리를 비운 동안 할 일은 아주 성실하게 기다렸다.`, en: `You're back. Your work waited very faithfully while you were gone.` },
+        { ko: `${d.ko} 쉬었으면 복귀 보고는 생략하고 바로 시작해라.`, en: `After ${d.en} away, skip the return report and get started.` },
+        { ko: `${d.ko} 만에 왔냐. 씨발, 휴식에 후속편까지 찍었네.`, en: `Back after ${d.en}? Fuck, your break got a sequel.`, hot: true },
+        { ko: `${d.ko} 비웠네. 복귀 기념으로 또 쉬지는 마라, 새끼야.`, en: `Gone for ${d.en}. Do not celebrate with another break, dumbass.`, hot: true },
+        { ko: `${d.ko} 만이네. 씨발, 일은 도망도 못 가고 기다렸다.`, en: `${d.en} later. Fuck, the work could not even escape you.`, hot: true },
+        { ko: `${d.ko}. 잠깐 쉰다는 말에 존나 많은 걸 담았네.`, en: `${d.en}. You packed a fucking lot into a little break.`, hot: true },
+        { ko: `${d.ko} 쉬었으면 바로 해라. 재시작 예열은 됐다, 새끼야.`, en: `After ${d.en} off, just start. Enough warming up again, dumbass.`, hot: true },
       ];
     case 'todo':
       return [
@@ -215,6 +254,8 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: `"${item}" 언제까지 처박아 둘 거냐, 새끼야.`, en: `How long will you leave "${item}" rotting, dumbass?`, hot: true },
         { ko: `"${item}". 씨발, 그게 그렇게 어렵냐.`, en: `"${item}". Fuck, is it that hard?`, hot: true },
         { ko: `"${item}" 하기 싫어서 존나 딴 거 하고 있지.`, en: `You're doing fucking anything except "${item}", aren't you.`, hot: true },
+        { ko: `"${item}"은 목록에서 자라는 작물이 아니다. 손대라.`, en: `"${item}" is not a crop that grows on a list. Get to it.` },
+        { ko: `"${item}"의 첫 단계만 정해라. 나머지는 그다음 네가 알아서 해.`, en: `Choose the first step for "${item}". Let the next version of you handle the rest.` },
         // a long list
         ...(n >= 3
           ? [
@@ -223,6 +264,11 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
               { ko: `${n}개나 쌓아 놓고 뭐 하냐, 씨발. "${item}"부터.`, en: `${n} piled up and you're doing what? Fuck. "${item}" first.`, hot: true as const },
             ]
           : []),
+        { ko: `"${item}". 씨발, 제목 고친 걸 진도라고 우기지 마라.`, en: `"${item}". Renaming it is not fucking progress.`, hot: true },
+        { ko: `"${item}". 미루는 정성 반만 써도 끝났다, 새끼야.`, en: `"${item}". Half that procrastination effort would finish it, dumbass.`, hot: true },
+        { ko: `"${item}". 씨발, 체크박스가 장식품이냐.`, en: `"${item}". Is that checkbox a fucking decoration?`, hot: true },
+        { ko: `"${item}". 계획은 됐고 첫 삽이나 떠라, 새끼야.`, en: `"${item}". Enough planning. Break some ground, dumbass.`, hot: true },
+        { ko: `"${item}". 씨발, 목록 정렬한다고 일이 처리되냐.`, en: `"${item}". Sorting the list does not do the fucking work.`, hot: true },
       ];
     case 'todoLate':
       return [
@@ -279,6 +325,11 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: '집중한다며, 새끼야. 손 어디 갔냐.', en: 'You said focus, dumbass. Where are your hands?', hot: true },
         { ko: '씨발, 타이머 켜 놓고 멍 때리냐.', en: 'Fuck, you start a timer and then zone out?', hot: true },
         { ko: '어디 보냐, 새끼야. 화면은 앞에 있다.', en: "Where are you looking, dumbass? The screen's in front of you.", hot: true },
+        { ko: `씨발, 타이머한테 일 외주 줬냐. 너도 해.`, en: `Did you fucking outsource the work to the timer? Join in.`, hot: true },
+        { ko: `집중 켜고 딴짓하면 그냥 딴짓 시간 재는 새끼잖아.`, en: `Slacking with a focus timer? Now you are just timing your bullshit.`, hot: true },
+        { ko: `씨발, 시간만 줄고 일은 그대로네. 이게 네 마술이냐.`, en: `Time disappears, work stays. Is that your fucking magic trick?`, hot: true },
+        { ko: `집중은 안 하고 집중하는 분위기만 존나 잡네.`, en: `A whole fucking atmosphere of focus. None of the actual focus.`, hot: true },
+        { ko: `씨발, 카운트다운은 발사 준비인데 넌 왜 착륙했냐.`, en: `A countdown means launch. Why the fuck have you already landed?`, hot: true },
       ];
     case 'focusDone':
       return [
@@ -298,6 +349,11 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: '타이머는 죄가 없다.', en: 'The timer did nothing wrong.' },
         { ko: `${d.ko} 만에 때려치우냐, 씨발.`, en: `Giving up after ${d.en}. Fuck.`, hot: true },
         { ko: `${d.ko} 하고 끝? 존나 짧다.`, en: `${d.en} and done? Fucking short.`, hot: true },
+        { ko: `${d.ko} 하고 종료냐. 씨발, 집중 체험판 끝났냐.`, en: `Quitting after ${d.en}? Did your fucking focus trial expire?`, hot: true },
+        { ko: `씨발, 시작 누른 손으로 바로 포기 누르네.`, en: `Fuck, the same hand that hit start went straight for quit.`, hot: true },
+        { ko: `${d.ko}. 새끼야, 작업보다 종료 절차가 더 익숙하네.`, en: `${d.en}. You know quitting better than the work, dumbass.`, hot: true },
+        { ko: `씨발, 타이머 켜고 끄는 게 오늘의 프로젝트였냐.`, en: `Was switching the timer on and off your fucking project today?`, hot: true },
+        { ko: `${d.ko} 하고 접네. 새끼야, 예고편만 찍었냐.`, en: `Stopping after ${d.en}. Was that just the trailer, dumbass?`, hot: true },
       ];
     case 'mutter':
       return [
@@ -313,6 +369,8 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: '저 새끼 오늘도 논다.', en: 'That bastard is slacking again today.', hot: true },
         { ko: '아 존나 심심해.', en: "I'm so fucking bored.", hot: true },
         { ko: '일하는 거 구경하는 것도 일이다, 씨발.', en: 'Watching you work is work too. Fuck.', hot: true },
+        { ko: '커서만 바쁘네. 그 친구한테 일 다 맡겼냐?', en: 'The cursor is busy. Did you assign it all the work?' },
+        { ko: '조용한 걸 보니 생각 중이거나 딴짓 중이거나. 투표는 딴짓이다.', en: 'So quiet. Thinking or distracted? My vote is distracted.' },
         // after six
         ...(c.night
           ? [
@@ -324,6 +382,11 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
               { ko: '이 시간까지 붙잡혀 있네, 씨발.', en: 'Stuck here this late. Fuck.', hot: true as const },
             ]
           : []),
+        { ko: `씨발, 바쁜 척도 오래 보니까 패턴이 보인다.`, en: `Fuck, watch someone pretend to work long enough and you see the pattern.`, hot: true },
+        { ko: `일은 미루면서 퇴근은 칼같이 기다리네, 새끼야.`, en: `You delay the work but count every second until leaving, dumbass.`, hot: true },
+        { ko: `씨발, 의자 사용 시간으로 평가했으면 벌써 승진했다.`, en: `If chair time earned promotions, you would be fucking management.`, hot: true },
+        { ko: `씨발, 준비의 준비의 준비. 일은 언제 등장하냐.`, en: `Fucking preparing to prepare to prepare. When does work appear?`, hot: true },
+        { ko: `새끼야, 마감 앞에서만 실행되는 코드냐.`, en: `Do you only execute when the deadline hits, dumbass?`, hot: true },
       ];
     case 'shush':
       return [
@@ -333,6 +396,11 @@ export function pool(kind: Kind, c: LineCtx = {}): Line[] {
         { ko: '조용히 있으면 일할 거냐? 두고 본다.', en: "If I'm quiet you'll work? We'll see." },
         { ko: '닥치라고? 한 시간만이다, 새끼야.', en: 'Shut up, you say? One hour, dumbass.', hot: true },
         { ko: '한 시간 동안 놀 생각이면 꿈 깨라, 씨발.', en: 'If you plan to slack for that hour, dream on. Fuck.', hot: true },
+        { ko: `알았다, 씨발. 내 입 닫는 김에 네 딴짓도 닫아라.`, en: `Fine, fuck. While I shut my mouth, shut down your distractions.`, hot: true },
+        { ko: `한 시간 준다, 새끼야. 조용해서 못 했다는 변명은 없다.`, en: `One hour, dumbass. Better not say it was too quiet to work.`, hot: true },
+        { ko: `씨발, 알림 끄듯 할 일도 끌 수 있을 줄 알았냐.`, en: `Thought you could mute the fucking work like a notification?`, hot: true },
+        { ko: `내 잔소리는 꺼도 마감은 켜져 있다, 새끼야.`, en: `My nagging is off. The deadline is still on, dumbass.`, hot: true },
+        { ko: `씨발, 한 시간 뒤에 진도 대신 변명만 늘어 있지 마라.`, en: `Fuck, in an hour I want more progress, not more excuses.`, hot: true },
       ];
     case 'watch':
       return [
