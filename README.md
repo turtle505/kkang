@@ -56,10 +56,13 @@ He keeps at least 8 minutes between nags (20 at mild), at most 5 an hour (2 at m
 
 ## Menu bar
 
+On macOS, click **Kkang → Settings…** in the menu bar. You can also open **Kkang Settings.command** in Finder or run `npm run settings` from this project.
+
 - **To-dos…** opens today's list. Open items carry into the next day; finished ones are cleared at midnight.
 - **Start a 25-minute focus** / **Stop focus**
 - **Watched repositories** → **Add…** picks a folder. He reads the newest commit on its local branches, by the author configured in that repository.
 - **Heat**: Mild or Spicy
+- **Speech only** hides the character and shows just the speech bubble when Kang talks. This choice is saved for the next launch.
 - **Size**: Small, Medium or Large
 - **Language**: 한국어 or English
 - **Quiet for an hour**

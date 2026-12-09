@@ -3,7 +3,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, powerMonitor, screen, Tray, type MenuItemConstructorOptions } from 'electron';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { PanelOp, PanelView } from '../api.ts';
+import type { PanelOp, PanelView, SettingChange, SettingsView } from '../api.ts';
 import { FOCUS_MIN, focusOver, minutesDone, minutesLeft, startFocus, type Focus } from '../core/focus.ts';
 import type { Commit } from '../core/git.ts';
 import { isLang, setLang, tr, type Lang } from '../core/i18n.ts';
@@ -34,6 +34,8 @@ let nag: NagState;
 let kang: BrowserWindow | null = null;
 let panel: BrowserWindow | null = null;
 let tray: Tray | null = null;
+let settings: BrowserWindow | null = null;
+let settingsRequested = process.argv.includes('--settings');
 let focus: Focus | null = null;
 /** the lines said lately, per pool, so they are not said again too soon */
 const recent = new Map<string, number[]>();
@@ -143,10 +145,11 @@ function openKang() {
   kang.setAlwaysOnTop(true, 'floating');
   kang.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   // everything but Kang himself lets the pointer through; the page reports when it is over him
-  kang.setIgnoreMouseEvents(true, { forward: true });
-  void kang.loadFile(path.join(__dirname, 'kang.html'), { query: { scale: String(SCALE[saved.size]) } });
+  kang.setIgnoreMouseEvents(true, { forward: !saved.speechOnly });
+  void kang.loadFile(path.join(__dirname, 'kang.html'), { query: { scale: String(SCALE[saved.size]), speechOnly: String(saved.speechOnly) } });
   kang.once('ready-to-show', () => kang?.showInactive());
   kang.webContents.once('did-finish-load', () => {
+    kang?.webContents.send('kang:speech-only', saved.speechOnly);
     setTimeout(() => react('hello'), 800);
     if (SHOT) setTimeout(() => void shoot(SHOT), Number(process.env.KKANG_SHOT_AFTER ?? 3000));
   });
@@ -220,6 +223,16 @@ function setSize(size: Size) {
   refreshMenu();
 }
 
+function setSpeechOnly(enabled: boolean) {
+  saved.speechOnly = enabled;
+  dragFrom = null;
+  clicks = [];
+  kang?.setIgnoreMouseEvents(true, { forward: !enabled });
+  kang?.webContents.send('kang:speech-only', enabled);
+  persist();
+  refreshMenu();
+}
+
 function setLanguage(l: Lang) {
   saved.lang = l;
   setLang(l);
@@ -276,9 +289,28 @@ function removeRepo(repo: string) {
   refreshMenu();
 }
 
+const settingsView = (): SettingsView => ({ lang: saved.lang, spice: spice(), size: saved.size, speechOnly: saved.speechOnly });
+const settingsTitle = () => tr({ ko: '깡 설정', en: 'Kkang Settings' });
+
+function openSettings() {
+  if (!settings) {
+    settings = new BrowserWindow({
+      title: settingsTitle(), width: 380, height: 340, minWidth: 320, minHeight: 310,
+      fullscreenable: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
+    });
+    settings.on('closed', () => (settings = null));
+    void settings.loadFile(path.join(__dirname, 'settings.html'));
+  }
+  if (settings.isMinimized()) settings.restore();
+  settings.show();
+  app.focus({ steal: true });
+  settings.focus();
+}
+
 function menu(open: number, left: number | null, quiet: boolean): Menu {
   const radio = (label: string, checked: boolean, click: () => void): MenuItemConstructorOptions => ({ label, type: 'radio', checked, click });
   return Menu.buildFromTemplate([
+    { label: tr({ ko: '설정…', en: 'Settings…' }), click: openSettings },
     {
       label: open ? tr({ ko: `할 일 (${open}개 남음)…`, en: `To-dos (${open} left)…` }) : tr({ ko: '할 일…', en: 'To-dos…' }),
       click: openPanel,
@@ -312,6 +344,13 @@ function menu(open: number, left: number | null, quiet: boolean): Menu {
       ],
     },
     {
+      label: tr({ ko: '대사만 표시', en: 'Speech only' }),
+      type: 'checkbox',
+      checked: saved.speechOnly,
+      click: (item) => setSpeechOnly(item.checked),
+    },
+    {
+      enabled: !saved.speechOnly,
       label: tr({ ko: '크기', en: 'Size' }),
       submenu: [
         radio(tr({ ko: '작게', en: 'Small' }), saved.size === 'small', () => setSize('small')),
@@ -340,16 +379,38 @@ function refreshMenu() {
   const open = openTodos(saved.todos).length;
   const left = focus ? minutesLeft(focus, now, UNIT) : null;
   const quiet = isQuiet(now);
-  const state = JSON.stringify([open, left, quiet, saved.repos, saved.lang, saved.size, spice()]);
+  const state = JSON.stringify([open, left, quiet, saved.repos, saved.lang, saved.size, saved.speechOnly, spice()]);
   if (state === lastMenuState) return;
+  if (settings) {
+    settings.setTitle(settingsTitle());
+    settings.webContents.send('settings:view', settingsView());
+  }
+  if (process.platform === 'darwin') tray.setTitle(tr({ ko: '깡', en: 'Kkang' }));
   tray.setContextMenu(menu(open, left, quiet));
   lastMenuState = state;
 }
 
 // ---- messages from the pages ----
 function wire() {
-  ipcMain.on('kang:hover', (_e, over) => kang?.setIgnoreMouseEvents(over !== true, { forward: true }));
+  ipcMain.handle('settings:get', settingsView);
+  ipcMain.on('settings:change', (e, change: SettingChange) => {
+    if (e.sender !== settings?.webContents || !change) return;
+    if (change.key === 'speechOnly' && typeof change.value === 'boolean') setSpeechOnly(change.value);
+    if (change.key === 'lang' && isLang(change.value)) setLanguage(change.value);
+    if (change.key === 'spice' && (change.value === 'mild' || change.value === 'spicy')) setSpice(change.value);
+    if (change.key === 'size' && ['small', 'medium', 'large'].includes(change.value) && !saved.speechOnly) setSize(change.value);
+  });
+  ipcMain.on('settings:menu', (e) => {
+    if (settings && e.sender === settings.webContents) {
+      const now = Date.now();
+      menu(openTodos(saved.todos).length, focus ? minutesLeft(focus, now, UNIT) : null, isQuiet(now)).popup({ window: settings });
+    }
+  });
+  ipcMain.on('kang:hover', (_e, over) => {
+    if (!saved.speechOnly) kang?.setIgnoreMouseEvents(over !== true, { forward: true });
+  });
   ipcMain.on('kang:drag-start', () => {
+    if (saved.speechOnly) return;
     const [x, y] = kang?.getPosition() ?? [0, 0];
     dragFrom = { x, y };
   });
@@ -365,6 +426,7 @@ function wire() {
     persist();
   });
   ipcMain.on('kang:click', () => {
+    if (saved.speechOnly) return;
     // one click gets a greeting; five quick ones get on his nerves
     const now = Date.now();
     clicks = [...clicks.filter((c) => now - c < 2500), now];
@@ -425,6 +487,8 @@ async function start() {
   tray.setToolTip('kkang');
   refreshMenu();
 
+  if (settingsRequested) openSettings();
+
   await pollGit(false);
   setInterval(() => void pollGit(true), FAST ? 2000 : 60_000);
   setInterval(tick, FAST ? 1000 : 10_000);
@@ -432,6 +496,12 @@ async function start() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
+  app.on('second-instance', (_e, argv) => {
+    if (argv.includes('--settings')) {
+      settingsRequested = true;
+      if (tray) openSettings();
+    }
+  });
   app.on('window-all-closed', () => {}); // closing the to-do window is not quitting: he lives in the menu bar
   void app.whenReady().then(start);
 }

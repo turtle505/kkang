@@ -69,3 +69,13 @@ body {
   border-bottom: 3px solid #1b1b1b;
   transform: rotate(45deg) translate(-3px, -3px);
 }
+
+.speech-only #kang,
+.speech-only #hit,
+.speech-only #bubble::after {
+  display: none;
+}
+
+.speech-only #bubble {
+  bottom: 6px;
+}

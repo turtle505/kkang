@@ -11,6 +11,15 @@ export interface PanelView {
 
 export type PanelOp = { t: 'add'; text: string } | { t: 'toggle'; id: number } | { t: 'remove'; id: number };
 
+export interface SettingsView {
+  lang: Lang;
+  spice: Spice;
+  size: 'small' | 'medium' | 'large';
+  speechOnly: boolean;
+}
+
+export type SettingChange = { [K in keyof SettingsView]: { key: K; value: SettingsView[K] } }[keyof SettingsView];
+
 /** `window.kkang` in both pages */
 export interface KkangApi {
   /** the pointer is over Kang (the rest of his window lets clicks through) */
@@ -20,9 +29,14 @@ export interface KkangApi {
   drag(dx: number, dy: number): void;
   dragEnd(): void;
   click(): void;
+  onSpeechOnly(cb: (enabled: boolean) => void): void;
   onSay(cb: (text: string) => void): void;
   /** the size menu changed: screen pixels per pixel of Kang */
   onScale(cb: (scale: number) => void): void;
+  settingsGet(): Promise<SettingsView>;
+  changeSetting(change: SettingChange): void;
+  onSettings(cb: (view: SettingsView) => void): void;
+  openMenu(): void;
   panelGet(): Promise<PanelView>;
   panelOp(op: PanelOp): void;
   onPanel(cb: (view: PanelView) => void): void;

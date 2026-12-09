@@ -307,10 +307,11 @@ describe('sprite and icon', () => {
 
 describe('saved state', () => {
   it('falls back to defaults for a missing or broken file', () => {
-    expect(parseSaved(null, 'ko')).toEqual({ lang: 'ko', size: 'medium', spice: null, pos: null, repos: [], todos: [], nextId: 1, quietUntil: 0 });
-    expect(parseSaved({ lang: 'fr', size: 'huge', spice: 'nuclear', pos: { x: 'a' }, repos: 'x', todos: [{ id: 'x' }, null, { id: 2, text: ' ok ' }] }, 'en')).toEqual({
+    expect(parseSaved(null, 'ko')).toEqual({ lang: 'ko', size: 'medium', speechOnly: false, spice: null, pos: null, repos: [], todos: [], nextId: 1, quietUntil: 0 });
+    expect(parseSaved({ lang: 'fr', size: 'huge', speechOnly: 'yes', spice: 'nuclear', pos: { x: 'a' }, repos: 'x', todos: [{ id: 'x' }, null, { id: 2, text: ' ok ' }] }, 'en')).toEqual({
       lang: 'en',
       size: 'medium',
+      speechOnly: false,
       spice: null,
       pos: null,
       repos: [],
@@ -318,6 +319,10 @@ describe('saved state', () => {
       nextId: 3,
       quietUntil: 0,
     });
+  });
+
+  it('restores speech-only mode when it was enabled', () => {
+    expect(parseSaved({ speechOnly: true }, 'en').speechOnly).toBe(true);
   });
 
   it('keeps the size that was picked', () => {

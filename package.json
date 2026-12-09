@@ -8,6 +8,7 @@
   "main": "dist/main.cjs",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "settings": "npm run build && electron . --settings",
     "start": "npm run build && electron .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

@@ -138,12 +138,13 @@ function refresh() {
   if (document.hidden) return;
   const t = currentTick();
   const nextSpeech = updateSpeech(t);
-  const next = Math.min(nextSpeech, updateFigure(t));
+  const next = speechOnly ? nextSpeech : Math.min(nextSpeech, updateFigure(t));
+  if (!Number.isFinite(next)) return;
   timer = window.setTimeout(refresh, Math.ceil(origin + next * tickMs - performance.now()));
 }
 
 // Press and move = drag the window; press and release in place = a click on him.
-let drag: { x: number; y: number; moved: boolean } | null = null;
+let drag: { id: number; x: number; y: number; moved: boolean } | null = null;
 
 // The window lets the pointer through everywhere except over him.
 hit.addEventListener('mouseenter', () => api.hover(true));
@@ -153,7 +154,7 @@ hit.addEventListener('mouseleave', () => {
 
 hit.addEventListener('pointerdown', (e) => {
   hit.setPointerCapture(e.pointerId);
-  drag = { x: e.screenX, y: e.screenY, moved: false };
+  drag = { id: e.pointerId, x: e.screenX, y: e.screenY, moved: false };
   api.dragStart();
 });
 hit.addEventListener('pointermove', (e) => {
@@ -184,7 +185,18 @@ function setScale(value: number) {
   lastFrame = '';
   refresh();
 }
-setScale(Number(new URLSearchParams(location.search).get('scale')) || 3);
+const query = new URLSearchParams(location.search);
+let speechOnly = query.get('speechOnly') === 'true';
+function setSpeechOnly(enabled: boolean) {
+  speechOnly = enabled;
+  document.body.classList.toggle('speech-only', enabled);
+  if (drag && hit.hasPointerCapture(drag.id)) hit.releasePointerCapture(drag.id);
+  drag = null;
+  refresh();
+}
+document.body.classList.toggle('speech-only', speechOnly);
+setScale(Number(query.get('scale')) || 3);
+api.onSpeechOnly(setSpeechOnly);
 
 api.onScale(setScale);
 api.onSay(say);
