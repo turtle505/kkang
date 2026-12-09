@@ -7,13 +7,13 @@ import type { PanelOp, PanelView } from '../api.ts';
 import { FOCUS_MIN, focusOver, minutesDone, minutesLeft, startFocus, type Focus } from '../core/focus.ts';
 import type { Commit } from '../core/git.ts';
 import { isLang, setLang, tr, type Lang } from '../core/i18n.ts';
-import { linesFor, type Kind, type LineCtx, type Spice } from '../core/lines.ts';
+import { choices, type Kind, type LineCtx, type Spice } from '../core/lines.ts';
 import { decide, freshState, noted, tuningFor, type NagState, type Remark } from '../core/nag.ts';
-import { dayNumber, dayPhaseOf, pickNew } from '../core/rules.ts';
+import { dayNumber, dayPhaseOf, pickFresh, remembered } from '../core/rules.ts';
 import { addTodo, openTodos, removeTodo, rollOver, toggleTodo } from '../core/todos.ts';
 import { trayPng } from './icon.ts';
 import { latestCommit, repoRoot } from './signals.ts';
-import { load, save, type Saved } from './store.ts';
+import { load, save, SCALE, type Saved, type Size } from './store.ts';
 
 // For trying things out (see the README): minutes pass in seconds, a data folder of its own, a fixed idle time,
 // and a picture of Kang's window written to a file before quitting.
@@ -23,7 +23,8 @@ const SHOT = process.env.KKANG_SHOT;
 if (process.env.KKANG_DATA) app.setPath('userData', path.resolve(process.env.KKANG_DATA));
 
 const W = 320;
-const H = 250;
+/** Kang's window: his 20 rows of pixels at this scale, and room above for a bubble of four lines */
+const heightFor = (size: Size): number => 20 * SCALE[size] + 170;
 const UNIT = FAST ? 1000 : 60_000;
 const QUIET_MIN = 60;
 
@@ -34,7 +35,8 @@ let kang: BrowserWindow | null = null;
 let panel: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let focus: Focus | null = null;
-let lastLine = '';
+/** the lines said lately, per pool, so they are not said again too soon */
+const recent = new Map<string, number[]>();
 /** the newest commit across the watched repositories, as of the last look */
 let newest: Commit | null = null;
 let gitRead = false;
@@ -50,9 +52,12 @@ const night = (): boolean => dayPhaseOf(new Date().getHours()) !== 'day';
 
 // ---- talking ----
 function speak(r: Remark) {
-  const line = pickNew(linesFor(r.kind, r.ctx, spice()), lastLine);
+  const from = choices(r.kind, r.ctx, spice());
+  const pool = r.kind === 'greet' && r.ctx.night ? 'greet-night' : r.kind; // the two greeting pools are numbered apart
+  const id = pickFresh(from.map((c) => c.id), recent.get(pool) ?? []);
+  const line = from.find((c) => c.id === id)?.text;
   if (!line) return;
-  lastLine = line;
+  recent.set(pool, remembered(recent.get(pool) ?? [], id, Math.floor(from.length / 2)));
   if (FAST) console.log(`[kkang] ${r.kind}: ${line}`);
   kang?.webContents.send('kang:say', line);
 }
@@ -109,6 +114,7 @@ function tick() {
 // ---- Kang's window ----
 function startPos(): { x: number; y: number } {
   const p = saved.pos;
+  const H = heightFor(saved.size);
   // a saved spot counts only while some screen still shows it (a monitor may have been unplugged)
   if (p && screen.getAllDisplays().some((d) => p.x + W > d.workArea.x && p.x < d.workArea.x + d.workArea.width && p.y + H > d.workArea.y && p.y < d.workArea.y + d.workArea.height))
     return p;
@@ -120,7 +126,7 @@ function openKang() {
   kang = new BrowserWindow({
     ...startPos(),
     width: W,
-    height: H,
+    height: heightFor(saved.size),
     transparent: true,
     frame: false,
     resizable: false,
@@ -138,7 +144,7 @@ function openKang() {
   kang.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   // everything but Kang himself lets the pointer through; the page reports when it is over him
   kang.setIgnoreMouseEvents(true, { forward: true });
-  void kang.loadFile(path.join(__dirname, 'kang.html'));
+  void kang.loadFile(path.join(__dirname, 'kang.html'), { query: { scale: String(SCALE[saved.size]) } });
   kang.once('ready-to-show', () => kang?.showInactive());
   kang.webContents.once('did-finish-load', () => {
     setTimeout(() => react('hello'), 800);
@@ -195,6 +201,21 @@ function applyOp(op: PanelOp) {
 // ---- the menu-bar icon ----
 function setSpice(s: Spice) {
   saved.spice = s;
+  persist();
+  refreshMenu();
+}
+
+/** his feet stay where they are: the window grows or shrinks upwards from its bottom edge */
+function setSize(size: Size) {
+  if (kang) {
+    const b = kang.getBounds();
+    const height = heightFor(size);
+    kang.setBounds({ x: b.x, y: b.y + b.height - height, width: W, height });
+    kang.webContents.send('kang:scale', SCALE[size]);
+    const [x, y] = kang.getPosition();
+    saved.pos = { x, y };
+  }
+  saved.size = size;
   persist();
   refreshMenu();
 }
@@ -291,6 +312,14 @@ function menu(): Menu {
       submenu: [
         radio(tr({ ko: '순한맛 (욕 없이)', en: 'Mild (no swearing)' }), spice() === 'mild', () => setSpice('mild')),
         radio(tr({ ko: '매운맛', en: 'Spicy' }), spice() === 'spicy', () => setSpice('spicy')),
+      ],
+    },
+    {
+      label: tr({ ko: '크기', en: 'Size' }),
+      submenu: [
+        radio(tr({ ko: '작게', en: 'Small' }), saved.size === 'small', () => setSize('small')),
+        radio(tr({ ko: '보통', en: 'Medium' }), saved.size === 'medium', () => setSize('medium')),
+        radio(tr({ ko: '크게', en: 'Large' }), saved.size === 'large', () => setSize('large')),
       ],
     },
     {

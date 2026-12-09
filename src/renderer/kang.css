@@ -8,13 +8,18 @@ body {
   -webkit-user-select: none;
 }
 
-/* 32 x 20 pixels shown four times as large; he stands in the middle of it */
+/* screen pixels per pixel of Kang; kang.ts sets it from the size menu */
+:root {
+  --s: 3;
+}
+
+/* 32 x 20 pixels, each shown --s wide; he stands in the middle of it */
 #kang {
   position: absolute;
-  left: calc(50% - 64px);
+  left: calc(50% - 16px * var(--s));
   bottom: 6px;
-  width: 128px;
-  height: 80px;
+  width: calc(32px * var(--s));
+  height: calc(20px * var(--s));
   image-rendering: pixelated;
   pointer-events: none;
   /* a thin light edge, so the black shirt does not vanish over a dark window */
@@ -25,10 +30,10 @@ body {
 /* the only part of the window that takes the pointer: Kang himself */
 #hit {
   position: absolute;
-  left: calc(50% - 24px);
+  left: calc(50% - 6px * var(--s));
   bottom: 6px;
-  width: 48px;
-  height: 80px;
+  width: calc(12px * var(--s));
+  height: calc(20px * var(--s));
   cursor: grab;
 }
 #hit:active {
@@ -38,7 +43,7 @@ body {
 #bubble {
   position: absolute;
   left: 50%;
-  bottom: 98px;
+  bottom: calc(20px * var(--s) + 18px);
   transform: translateX(-50%);
   box-sizing: border-box;
   width: max-content;

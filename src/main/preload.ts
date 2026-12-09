@@ -9,6 +9,7 @@ const api: KkangApi = {
   dragEnd: () => ipcRenderer.send('kang:drag-end'),
   click: () => ipcRenderer.send('kang:click'),
   onSay: (cb) => void ipcRenderer.on('kang:say', (_e, text: string) => cb(text)),
+  onScale: (cb) => void ipcRenderer.on('kang:scale', (_e, scale: number) => cb(scale)),
   panelGet: () => ipcRenderer.invoke('panel:get') as Promise<PanelView>,
   panelOp: (op: PanelOp) => ipcRenderer.send('panel:op', op),
   onPanel: (cb) => void ipcRenderer.on('panel:view', (_e, view: PanelView) => cb(view)),

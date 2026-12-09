@@ -21,6 +21,8 @@ export interface KkangApi {
   dragEnd(): void;
   click(): void;
   onSay(cb: (text: string) => void): void;
+  /** the size menu changed: screen pixels per pixel of Kang */
+  onScale(cb: (scale: number) => void): void;
   panelGet(): Promise<PanelView>;
   panelOp(op: PanelOp): void;
   onPanel(cb: (view: PanelView) => void): void;

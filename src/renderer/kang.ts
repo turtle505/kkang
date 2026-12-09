@@ -114,5 +114,12 @@ const release = (e: PointerEvent) => {
 hit.addEventListener('pointerup', release);
 hit.addEventListener('pointercancel', release);
 
+// The canvas keeps its 32 x 20 pixels; the stylesheet shows each one `--s` screen pixels wide.
+const setScale = (scale: number) => {
+  if (scale >= 1 && scale <= 8) document.documentElement.style.setProperty('--s', String(scale));
+};
+setScale(Number(new URLSearchParams(location.search).get('scale')));
+
+api.onScale(setScale);
 api.onSay(say);
 requestAnimationFrame(frame);

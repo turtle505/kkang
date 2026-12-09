@@ -5,8 +5,13 @@ import { isLang, type Lang } from '../core/i18n.ts';
 import type { Spice } from '../core/lines.ts';
 import { cleanText, MAX_TODOS, type Todo } from '../core/todos.ts';
 
+export type Size = 'small' | 'medium' | 'large';
+/** how many screen pixels one of Kang's pixels takes */
+export const SCALE: Record<Size, number> = { small: 2, medium: 3, large: 4 };
+
 export interface Saved {
   lang: Lang;
+  size: Size;
   /** null until the first-run question has been answered */
   spice: Spice | null;
   /** where Kang's window was left */
@@ -34,6 +39,7 @@ export function parseSaved(raw: unknown, lang: Lang): Saved {
   const pos = o.pos as Record<string, unknown> | null | undefined;
   return {
     lang: isLang(o.lang) ? o.lang : lang,
+    size: o.size === 'small' || o.size === 'large' ? o.size : 'medium',
     spice: o.spice === 'mild' || o.spice === 'spicy' ? o.spice : null,
     pos: pos && num(pos.x) && num(pos.y) ? { x: pos.x, y: pos.y } : null,
     repos: Array.isArray(o.repos) ? o.repos.filter((r): r is string => typeof r === 'string' && path.isAbsolute(r)).slice(0, 20) : [],

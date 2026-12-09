@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { FOCUS_MIN, focusOver, minutesDone, minutesLeft, startFocus } from '../src/core/focus.ts';
 import { isLazySubject, parseLog } from '../src/core/git.ts';
 import { setLang } from '../src/core/i18n.ts';
-import { KINDS, linesFor, pool, span, type LineCtx } from '../src/core/lines.ts';
+import { choices, KINDS, linesFor, pool, span, type Kind, type LineCtx } from '../src/core/lines.ts';
 import { decide, freshState, noted, tuningFor, type NagState, type Signals } from '../src/core/nag.ts';
-import { dayNumber, dayPhaseOf, pickNew } from '../src/core/rules.ts';
+import { dayNumber, dayPhaseOf, pickFresh, remembered } from '../src/core/rules.ts';
 import { SPRITE_H, SPRITE_W, spriteRows } from '../src/core/sprite.ts';
 import { addTodo, openTodos, removeTodo, rollOver, toggleTodo, type Todo } from '../src/core/todos.ts';
 import { encodePng, headPixels } from '../src/main/icon.ts';
@@ -72,6 +72,24 @@ describe('lines', () => {
     setLang('en');
     const long = 'x'.repeat(70);
     expect(Math.max(...linesFor('todo', { item: long }, 'spicy').map((l) => l.length))).toBeLessThan(100);
+  });
+
+  it('has enough lines of the kinds heard most that they do not come round quickly', () => {
+    const atLeast: Partial<Record<Kind, number>> = { nocommit: 14, todo: 14, back: 14, greet: 16, mutter: 12, commit: 9, lazycommit: 9, focusSlack: 9, todoLate: 9, poke: 9 };
+    for (const kind of KINDS) expect(pool(kind, {}).length, kind).toBeGreaterThanOrEqual(atLeast[kind] ?? 6);
+  });
+
+  it('brings in extra lines when the situation calls for them', () => {
+    expect(pool('nocommit', { min: 200 }).length).toBeGreaterThan(pool('nocommit', { min: 50 }).length);
+    expect(pool('todo', { item: 'a', left: 4 }).length).toBeGreaterThan(pool('todo', { item: 'a', left: 1 }).length);
+    expect(pool('mutter', { night: true }).length).toBeGreaterThan(pool('mutter', {}).length);
+  });
+
+  it('numbers a line by its place in the pool, whatever the level', () => {
+    setLang('en');
+    const all = pool('poke');
+    for (const c of choices('poke', {}, 'mild')) expect(all[c.id].en).toBe(c.text);
+    expect(choices('poke', {}, 'mild').every((c) => !all[c.id].hot)).toBe(true);
   });
 
   it('words a length of time per language', () => {
@@ -256,10 +274,17 @@ describe('rules', () => {
     expect([5, 6, 17, 18, 19, 20, 23].map(dayPhaseOf)).toEqual(['night', 'day', 'day', 'dusk', 'dusk', 'night', 'night']);
   });
 
-  it('does not repeat the line said last', () => {
-    expect(pickNew(['a', 'b'], 'a', () => 0)).toBe('b');
-    expect(pickNew(['a'], 'a')).toBe('a');
-    expect(pickNew([], 'a')).toBe('');
+  it('does not pick a line said lately', () => {
+    expect(pickFresh([0, 1, 2], [0, 1], () => 0)).toBe(2);
+    // everything was said lately: anything but the very last
+    expect(pickFresh([0, 1], [0, 1], () => 0)).toBe(0);
+    expect(pickFresh([0], [0])).toBe(0);
+    expect(pickFresh([], [0])).toBe(-1);
+  });
+
+  it('remembers only the newest picks', () => {
+    expect(remembered([1, 2, 3], 4, 3)).toEqual([2, 3, 4]);
+    expect(remembered([1], 2, 0)).toEqual([]);
   });
 });
 
@@ -282,9 +307,10 @@ describe('sprite and icon', () => {
 
 describe('saved state', () => {
   it('falls back to defaults for a missing or broken file', () => {
-    expect(parseSaved(null, 'ko')).toEqual({ lang: 'ko', spice: null, pos: null, repos: [], todos: [], nextId: 1, quietUntil: 0 });
-    expect(parseSaved({ lang: 'fr', spice: 'nuclear', pos: { x: 'a' }, repos: 'x', todos: [{ id: 'x' }, null, { id: 2, text: ' ok ' }] }, 'en')).toEqual({
+    expect(parseSaved(null, 'ko')).toEqual({ lang: 'ko', size: 'medium', spice: null, pos: null, repos: [], todos: [], nextId: 1, quietUntil: 0 });
+    expect(parseSaved({ lang: 'fr', size: 'huge', spice: 'nuclear', pos: { x: 'a' }, repos: 'x', todos: [{ id: 'x' }, null, { id: 2, text: ' ok ' }] }, 'en')).toEqual({
       lang: 'en',
+      size: 'medium',
       spice: null,
       pos: null,
       repos: [],
@@ -292,6 +318,10 @@ describe('saved state', () => {
       nextId: 3,
       quietUntil: 0,
     });
+  });
+
+  it('keeps the size that was picked', () => {
+    expect(parseSaved({ size: 'small' }, 'en').size).toBe('small');
   });
 
   it('never hands out a to-do id that is already taken', () => {

@@ -39,6 +39,7 @@ He keeps at least 8 minutes between nags (20 at mild), at most 5 an hour (2 at m
 - **Start a 25-minute focus** / **Stop focus**
 - **Watched repositories** → **Add…** picks a folder. He reads the newest commit on its local branches, by the author configured in that repository.
 - **Heat**: Mild or Spicy
+- **Size**: Small, Medium or Large
 - **Language**: 한국어 or English
 - **Quiet for an hour**
 - **Quit**
