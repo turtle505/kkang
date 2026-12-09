@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">kkang floating on a desktop</title>
+  <desc id="desc">A pixel street punk stands in the corner of a desktop, above an editor and a to-do list, and says: Look at your screen, not at me.</desc>
+  <rect width="1200" height="360" rx="18" fill="#141923"/>
+  <rect x="20" y="20" width="1160" height="320" rx="10" fill="#202633" stroke="#45506a" stroke-width="4"/>
+  <rect x="20" y="20" width="1160" height="38" rx="10" fill="#30384a"/>
+  <rect x="20" y="46" width="1160" height="12" fill="#30384a"/>
+  <text x="42" y="45" fill="#e7ecf5" font-family="monospace" font-weight="bold" font-size="16">kkang</text>
+  <g>
+    <rect x="1016" y="29" width="2" height="2" fill="#e8d44d"/>
+    <rect x="1022" y="29" width="2" height="2" fill="#e8d44d"/>
+    <rect x="1028" y="29" width="2" height="2" fill="#e8d44d"/>
+    <rect x="1014" y="31" width="4" height="2" fill="#e8d44d"/>
+    <rect x="1020" y="31" width="4" height="2" fill="#e8d44d"/>
+    <rect x="1026" y="31" width="4" height="2" fill="#e8d44d"/>
+    <rect x="1014" y="33" width="16" height="2" fill="#e8d44d"/>
+    <rect x="1014" y="35" width="16" height="2" fill="#e8d44d"/>
+    <rect x="1014" y="37" width="16" height="2" fill="#e8d44d"/>
+    <rect x="1014" y="39" width="2" height="2" fill="#e8d44d"/>
+    <rect x="1016" y="39" width="12" height="2" fill="#f1c27d"/>
+    <rect x="1028" y="39" width="2" height="2" fill="#e8d44d"/>
+    <rect x="1014" y="41" width="4" height="2" fill="#f1c27d"/>
+    <rect x="1018" y="41" width="2" height="2" fill="#1b1b1b"/>
+    <rect x="1020" y="41" width="4" height="2" fill="#f1c27d"/>
+    <rect x="1024" y="41" width="2" height="2" fill="#1b1b1b"/>
+    <rect x="1026" y="41" width="4" height="2" fill="#f1c27d"/>
+    <rect x="1014" y="43" width="16" height="2" fill="#f1c27d"/>
+    <rect x="1016" y="45" width="12" height="2" fill="#f1c27d"/>
+    <rect x="1018" y="47" width="8" height="2" fill="#f1c27d"/>
+  </g>
+  <text x="1160" y="45" text-anchor="end" fill="#9eabc2" font-family="monospace" font-size="14">Thu 14:00</text>
+
+  <rect x="48" y="80" width="600" height="240" rx="6" fill="#252d3d" stroke="#45506a" stroke-width="3"/>
+  <rect x="48" y="80" width="600" height="30" rx="6" fill="#30384a"/>
+  <rect x="62" y="90" width="10" height="10" fill="#ff7979"/>
+  <rect x="80" y="90" width="10" height="10" fill="#f9ca73"/>
+  <rect x="98" y="90" width="10" height="10" fill="#76d9ac"/>
+  <rect x="78" y="128" width="70" height="10" fill="#c792ea" opacity="0.85"/><rect x="158" y="128" width="150" height="10" fill="#8ebaf3" opacity="0.85"/>
+  <rect x="102" y="150" width="110" height="10" fill="#9eabc2" opacity="0.85"/><rect x="222" y="150" width="60" height="10" fill="#f6d58f" opacity="0.85"/>
+  <rect x="102" y="172" width="60" height="10" fill="#c792ea" opacity="0.85"/><rect x="172" y="172" width="200" height="10" fill="#9eabc2" opacity="0.85"/>
+  <rect x="126" y="194" width="180" height="10" fill="#75d8a9" opacity="0.85"/>
+  <rect x="126" y="216" width="90" height="10" fill="#9eabc2" opacity="0.85"/><rect x="226" y="216" width="120" height="10" fill="#8ebaf3" opacity="0.85"/>
+  <rect x="102" y="238" width="40" height="10" fill="#c792ea" opacity="0.85"/>
+  <rect x="78" y="260" width="30" height="10" fill="#9eabc2" opacity="0.85"/>
+  <rect x="50" y="290" width="596" height="28" fill="#1b2130"/>
+  <rect x="64" y="299" width="10" height="10" fill="#f9ca73"/>
+  <text x="84" y="309" fill="#f9ca73" font-family="monospace" font-size="14">last commit · 47 min ago</text>
+
+  <rect x="676" y="160" width="250" height="160" rx="6" fill="#283044" stroke="#45506a" stroke-width="3"/>
+  <text x="694" y="189" fill="#f6d58f" font-family="monospace" font-weight="bold" font-size="16">TO-DO</text>
+  <rect x="694" y="206" width="16" height="16" fill="none" stroke="#9eabc2" stroke-width="2"/><text x="722" y="219" fill="#e7ecf5" font-family="monospace" font-size="14">Write the intro</text>
+  <rect x="694" y="240" width="16" height="16" fill="none" stroke="#9eabc2" stroke-width="2"/><text x="722" y="253" fill="#e7ecf5" font-family="monospace" font-size="14">Fix the plots</text>
+  <rect x="694" y="274" width="16" height="16" fill="none" stroke="#9eabc2" stroke-width="2"/><text x="722" y="287" fill="#e7ecf5" font-family="monospace" font-size="14">Reply to reviewer 2</text>
+
+  <rect x="676" y="80" width="400" height="52" rx="8" fill="#fffdf5" stroke="#1b1b1b" stroke-width="4"/>
+  <path d="M1040 130 L1066 130 L1070 152 Z" fill="#fffdf5" stroke="#1b1b1b" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="1038" y="124" width="30" height="6" fill="#fffdf5"/>
+  <text x="696" y="113" fill="#1b1b1b" font-family="monospace" font-weight="bold" font-size="20">Look at your screen, not at me.</text>
+
+  <ellipse cx="1094" cy="328" rx="50" ry="6" fill="#000" opacity="0.3"/>
+  <g>
+    <rect x="1067" y="155" width="9" height="9" fill="#e8d44d"/>
+    <rect x="1094" y="155" width="9" height="9" fill="#e8d44d"/>
+    <rect x="1121" y="155" width="9" height="9" fill="#e8d44d"/>
+    <rect x="1058" y="164" width="18" height="9" fill="#e8d44d"/>
+    <rect x="1085" y="164" width="18" height="9" fill="#e8d44d"/>
+    <rect x="1112" y="164" width="18" height="9" fill="#e8d44d"/>
+    <rect x="1058" y="173" width="72" height="9" fill="#e8d44d"/>
+    <rect x="1058" y="182" width="72" height="9" fill="#e8d44d"/>
+    <rect x="1058" y="191" width="72" height="9" fill="#e8d44d"/>
+    <rect x="1058" y="200" width="9" height="9" fill="#e8d44d"/>
+    <rect x="1067" y="200" width="54" height="9" fill="#f1c27d"/>
+    <rect x="1121" y="200" width="9" height="9" fill="#e8d44d"/>
+    <rect x="1058" y="209" width="18" height="9" fill="#f1c27d"/>
+    <rect x="1076" y="209" width="9" height="9" fill="#1b1b1b"/>
+    <rect x="1085" y="209" width="18" height="9" fill="#f1c27d"/>
+    <rect x="1103" y="209" width="9" height="9" fill="#1b1b1b"/>
+    <rect x="1112" y="209" width="18" height="9" fill="#f1c27d"/>
+    <rect x="1058" y="218" width="72" height="9" fill="#f1c27d"/>
+    <rect x="1067" y="227" width="54" height="9" fill="#f1c27d"/>
+    <rect x="1076" y="236" width="36" height="9" fill="#f1c27d"/>
+    <rect x="1058" y="245" width="72" height="9" fill="#1f1f1f"/>
+    <rect x="1130" y="245" width="9" height="9" fill="#f1c27d"/>
+    <rect x="1049" y="254" width="81" height="9" fill="#1f1f1f"/>
+    <rect x="1130" y="254" width="9" height="9" fill="#f1c27d"/>
+    <rect x="1049" y="263" width="9" height="9" fill="#f1c27d"/>
+    <rect x="1058" y="263" width="81" height="9" fill="#1f1f1f"/>
+    <rect x="1049" y="272" width="9" height="9" fill="#f1c27d"/>
+    <rect x="1058" y="272" width="72" height="9" fill="#1f1f1f"/>
+    <rect x="1058" y="281" width="72" height="9" fill="#1f1f1f"/>
+    <rect x="1058" y="290" width="72" height="9" fill="#3a3f6b"/>
+    <rect x="1058" y="299" width="27" height="9" fill="#3a3f6b"/>
+    <rect x="1103" y="299" width="27" height="9" fill="#3a3f6b"/>
+    <rect x="1058" y="308" width="27" height="9" fill="#3a3f6b"/>
+    <rect x="1103" y="308" width="27" height="9" fill="#3a3f6b"/>
+    <rect x="1058" y="317" width="27" height="9" fill="#2a2018"/>
+    <rect x="1103" y="317" width="27" height="9" fill="#2a2018"/>
+  </g>
+</svg>
