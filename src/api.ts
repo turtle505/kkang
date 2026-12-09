@@ -1,5 +1,6 @@
 // What crosses between the pages and the main process (through main/preload.ts).
 import type { Lang } from './core/i18n.ts';
+import type { Spice } from './core/lines.ts';
 import type { Todo } from './core/todos.ts';
 
 /** what the to-do window shows */
@@ -23,4 +24,6 @@ export interface KkangApi {
   panelGet(): Promise<PanelView>;
   panelOp(op: PanelOp): void;
   onPanel(cb: (view: PanelView) => void): void;
+  /** the first-run window's answer */
+  welcomePick(spice: Spice, lang: Lang): void;
 }

@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { PanelOp, PanelView } from '../api.ts';
 import { FOCUS_MIN, focusOver, minutesDone, minutesLeft, startFocus, type Focus } from '../core/focus.ts';
 import type { Commit } from '../core/git.ts';
-import { setLang, tr, type Lang } from '../core/i18n.ts';
+import { isLang, setLang, tr, type Lang } from '../core/i18n.ts';
 import { linesFor, type Kind, type LineCtx, type Spice } from '../core/lines.ts';
 import { decide, freshState, noted, tuningFor, type NagState, type Remark } from '../core/nag.ts';
 import { dayNumber, dayPhaseOf, pickNew } from '../core/rules.ts';
@@ -339,29 +339,43 @@ function wire() {
   ipcMain.on('panel:op', (_e, op: PanelOp) => applyOp(op));
 }
 
-/** first run: say what this is and let the user pick how rough it gets; false = they backed out */
-async function firstRun(): Promise<boolean> {
-  app.focus({ steal: true });
-  const r = await dialog.showMessageBox({
-    type: 'info',
-    message: tr({ ko: '깡은 일하라고 구박하는 프로그램입니다', en: 'Kang is here to nag you into working' }),
-    detail: tr({
-      ko: '화면에 떠서 커밋, 자리 비움, 할 일, 집중 타이머를 보고 반말로 비꼽니다. 매운맛은 욕을 합니다. 본인이 켜서 본인이 듣는 풍자 도구이고, 수위는 메뉴바에서 언제든 바꿀 수 있습니다.',
-      en: 'He floats on your screen, watches your commits, absences, to-dos and focus timer, and mocks you for them. Spicy swears at you. This is satire you switch on for yourself, and you can change the level from the menu bar at any time.',
-    }),
-    buttons: [tr({ ko: '매운맛', en: 'Spicy' }), tr({ ko: '순한맛 (욕 없이)', en: 'Mild (no swearing)' }), tr({ ko: '종료', en: 'Quit' })],
-    defaultId: 0,
-    cancelId: 2,
+/** first run: say what this is and let the user pick the language and how rough it gets; false = they closed it */
+function firstRun(): Promise<boolean> {
+  // a window of our own, not a system dialog: a dialog can be answered by a stray Enter (or by nobody at all),
+  // and nothing here may be chosen for the user
+  return new Promise((resolve) => {
+    const win = new BrowserWindow({
+      width: 420,
+      height: 330,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      title: 'kkang',
+      webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
+    });
+    win.setMenuBarVisibility(false);
+    let picked = false;
+    ipcMain.once('welcome:pick', (_e, level, lang) => {
+      picked = true;
+      saved.spice = level === 'mild' ? 'mild' : 'spicy';
+      if (isLang(lang)) {
+        saved.lang = lang;
+        setLang(lang);
+      }
+      persist();
+      win.close();
+    });
+    win.on('closed', () => resolve(picked));
+    void win.loadFile(path.join(__dirname, 'welcome.html'), { query: { lang: saved.lang } });
+    app.focus({ steal: true }); // with no Dock icon the window would otherwise open behind everything
   });
-  if (r.response === 2) return false;
-  saved.spice = r.response === 0 ? 'spicy' : 'mild';
-  persist();
-  return true;
 }
 
 async function start() {
   file = path.join(app.getPath('userData'), 'kkang.json');
-  saved = load(file, app.getLocale().startsWith('ko') ? 'ko' : 'en');
+  // Korean when it is anywhere among the system's languages, not only the first
+  saved = load(file, app.getPreferredSystemLanguages().some((l) => l.startsWith('ko')) ? 'ko' : 'en');
   setLang(saved.lang);
   app.dock?.hide(); // a menu-bar app: no Dock icon
   if (saved.spice == null && !(await firstRun())) return app.quit();

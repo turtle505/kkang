@@ -11,7 +11,7 @@ const node = { ...common, platform: 'node', format: 'cjs', external: ['electron'
 await Promise.all([
   build({ ...node, entryPoints: ['src/main/main.ts'], outfile: 'dist/main.cjs' }),
   build({ ...node, entryPoints: ['src/main/preload.ts'], outfile: 'dist/preload.cjs' }),
-  build({ ...common, entryPoints: ['src/renderer/kang.ts', 'src/renderer/panel.ts'], outdir: 'dist', platform: 'browser', format: 'iife' }),
+  build({ ...common, entryPoints: ['src/renderer/kang.ts', 'src/renderer/panel.ts', 'src/renderer/welcome.ts'], outdir: 'dist', platform: 'browser', format: 'iife' }),
 ]);
 
-for (const f of ['kang.html', 'kang.css', 'panel.html', 'panel.css']) cpSync(`src/renderer/${f}`, `dist/${f}`);
+for (const f of ['kang.html', 'kang.css', 'panel.html', 'panel.css', 'welcome.html', 'welcome.css']) cpSync(`src/renderer/${f}`, `dist/${f}`);

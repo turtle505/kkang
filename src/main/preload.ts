@@ -12,6 +12,7 @@ const api: KkangApi = {
   panelGet: () => ipcRenderer.invoke('panel:get') as Promise<PanelView>,
   panelOp: (op: PanelOp) => ipcRenderer.send('panel:op', op),
   onPanel: (cb) => void ipcRenderer.on('panel:view', (_e, view: PanelView) => cb(view)),
+  welcomePick: (spice, lang) => ipcRenderer.send('welcome:pick', spice, lang),
 };
 
 contextBridge.exposeInMainWorld('kkang', api);
