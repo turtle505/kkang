@@ -138,7 +138,7 @@ function openKang() {
     focusable: false, // a click on him must not take the keyboard away from the editor
     alwaysOnTop: true,
     show: false,
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
   });
   kang.setAlwaysOnTop(true, 'floating');
   kang.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });

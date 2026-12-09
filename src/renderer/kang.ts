@@ -19,67 +19,102 @@ const g = canvas.getContext('2d')!;
 const FEET_Y = canvas.height - 1;
 const LEFT = Math.round((canvas.width - SPRITE_W) / 2);
 
-/** characters typed per frame */
-const TYPE_SPEED = 0.5;
+// Express animation deadlines in 60 Hz ticks, independent of the display refresh rate.
+const tickMs = 1000 / 60;
+const origin = performance.now();
+const currentTick = () => Math.floor((performance.now() - origin) / tickMs);
 
 interface Speech {
   chars: string[];
+  start: number;
   shown: number;
-  /** frame at which the finished bubble goes away */
   until: number;
 }
 
-let t = 0;
 let speech: Speech | null = null;
-let handUntil = 0;
+let timer: number | undefined;
+let lastSprite: HTMLCanvasElement | undefined;
+let lastSpitX = -1;
+let lastSpitY = -1;
 
 function say(text: string) {
   const chars = Array.from(text.trim());
   if (!chars.length) return;
-  speech = { chars, shown: 0, until: 0 };
-  handUntil = t + 36;
-  bubble.textContent = '';
-  bubble.hidden = false;
+  const start = currentTick();
+  const until = start + 2 * chars.length + 60 * (3.5 + chars.length * 0.07);
+  speech = { chars, start, shown: -1, until };
+  refresh();
 }
 
-function typeOut() {
-  if (!speech) return;
-  if (speech.shown < speech.chars.length) {
-    speech.shown = Math.min(speech.chars.length, speech.shown + TYPE_SPEED);
-    bubble.textContent = speech.chars.slice(0, Math.floor(speech.shown)).join('');
-    // long enough to read: a few seconds, more for a longer line
-    if (speech.shown >= speech.chars.length) speech.until = t + 60 * (3.5 + speech.chars.length * 0.07);
-  } else if (t >= speech.until) {
+function updateSpeech(t: number): number {
+  if (!speech) return Infinity;
+  if (t >= speech.until) {
     speech = null;
     bubble.hidden = true;
+    return Infinity;
   }
+  const shown = Math.min(speech.chars.length, Math.floor((t - speech.start) / 2));
+  if (shown !== speech.shown) {
+    bubble.textContent = speech.chars.slice(0, shown).join('');
+    bubble.hidden = false;
+    speech.shown = shown;
+  }
+  return shown < speech.chars.length ? speech.start + 2 * (shown + 1) : speech.until;
 }
 
-function draw() {
-  // his habits: he jiggles a leg, and every half minute squats for a while (and spits), unless he is talking
-  const cyc = t % 1800;
+function updateFigure(t: number): number {
+  const blinkPhase = t % 200;
+  const blink = blinkPhase < 6;
+  let next = t - blinkPhase + (blink ? 6 : 200);
+  const cycle = t % 1800;
+  const leg = t % 360;
   let pose: Pose = 'stand';
-  if (handUntil > t) pose = 'handUp';
-  else if (!speech && cyc >= 1200 && cyc < 1560) pose = 'squat';
-  else if (t % 360 < 120 && Math.floor(t / 4) % 2) pose = 'shake';
+  let spitX = -1;
+  let spitY = -1;
+  if (speech && t < speech.start + 36) {
+    pose = 'handUp';
+    next = Math.min(next, speech.start + 36);
+  } else if (!speech && cycle >= 1200 && cycle < 1560) {
+    pose = 'squat';
+    if (cycle < 1380) {
+      next = Math.min(next, t + 1380 - cycle);
+    } else if (cycle < 1400) {
+      const k = cycle - 1380;
+      spitX = LEFT + 11 + Math.round(k * 0.5);
+      spitY = FEET_Y - 5 + Math.round((k * k) / 80);
+      next = Math.min(next, t + 1);
+    } else {
+      next = Math.min(next, t + 1560 - cycle);
+    }
+  } else {
+    if (leg < 120 && Math.floor(leg / 4) % 2) pose = 'shake';
+    next = Math.min(next, t + (leg < 120 ? 4 - leg % 4 : 360 - leg));
+    if (!speech && cycle < 1200) next = Math.min(next, t + 1200 - cycle);
+  }
 
+  const sprite = kangSprite(pose, blink);
+  if (sprite === lastSprite && spitX === lastSpitX && spitY === lastSpitY) return next;
+  lastSprite = sprite;
+  lastSpitX = spitX;
+  lastSpitY = spitY;
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.fillStyle = 'rgba(0,0,0,0.22)';
   g.fillRect(LEFT + 1, FEET_Y - 1, SPRITE_W - 2, 2);
-  const spr = kangSprite(pose, t % 200 < 6);
-  g.drawImage(spr, LEFT, FEET_Y - spr.height);
-  if (pose === 'squat' && cyc >= 1380 && cyc < 1400) {
-    const k = cyc - 1380;
+  g.drawImage(sprite, LEFT, FEET_Y - sprite.height);
+  if (spitX >= 0) {
     g.fillStyle = '#f4f4f4';
-    g.fillRect(LEFT + 11 + Math.round(k * 0.5), FEET_Y - 5 + Math.round((k * k) / 80), 1, 1);
+    g.fillRect(spitX, spitY, 1, 1);
   }
+  return next;
 }
 
-function frame() {
-  t++;
-  typeOut();
-  draw();
-  requestAnimationFrame(frame);
+function refresh() {
+  window.clearTimeout(timer);
+  if (document.hidden) return;
+  const t = currentTick();
+  const nextSpeech = updateSpeech(t);
+  const next = Math.min(nextSpeech, updateFigure(t));
+  timer = window.setTimeout(refresh, Math.ceil(origin + next * tickMs - performance.now()));
 }
 
 // Press and move = drag the window; press and release in place = a click on him.
@@ -122,4 +157,5 @@ setScale(Number(new URLSearchParams(location.search).get('scale')));
 
 api.onScale(setScale);
 api.onSay(say);
-requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', refresh);
+refresh();
